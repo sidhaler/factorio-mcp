@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  STYLUA_VERSION: "2.6.0"
+  STYLUA_SHA256: a485f72bbfa22e4642e77a84b5edc2611a5cab7477b34e2e709dd8f78e919895
+  SELENE_VERSION: "0.32.0"
+  SELENE_SHA256: d3773393578580074386e69337d35b7acddfbaa9fc38964c07fa3e28436ade9b
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends luajit
+
+      - name: Install StyLua and Selene (pinned, checksum verified)
+        run: |
+          mkdir -p "$HOME/.local/bin" /tmp/dl
+          cd /tmp/dl
+          curl -fsSLO "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-linux-x86_64.zip"
+          curl -fsSLO "https://github.com/Kampfkarren/selene/releases/download/${SELENE_VERSION}/selene-${SELENE_VERSION}-linux.zip"
+          echo "${STYLUA_SHA256}  stylua-linux-x86_64.zip" | sha256sum -c -
+          echo "${SELENE_SHA256}  selene-${SELENE_VERSION}-linux.zip" | sha256sum -c -
+          unzip -o stylua-linux-x86_64.zip -d "$HOME/.local/bin"
+          unzip -o "selene-${SELENE_VERSION}-linux.zip" -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/stylua" "$HOME/.local/bin/selene"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Quality gate
+        run: scripts/check.sh

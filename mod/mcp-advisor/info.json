@@ -1,0 +1,9 @@
+{
+  "name": "mcp-advisor",
+  "version": "0.1.0",
+  "title": "MCP Advisor",
+  "author": "Sidhaler",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1.0"],
+  "description": "Read-only RCON commands that report game state as JSON for an external MCP bridge."
+}

@@ -1,0 +1,62 @@
+[project]
+name = "factorio-mcp"
+version = "0.1.0"
+description = "MCP bridge that lets Claude read a remote Factorio 2.1 server over RCON"
+license = "MIT"
+authors = [{ name = "Sidhaler" }]
+keywords = ["factorio", "mcp", "model-context-protocol", "rcon", "fastmcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Games/Entertainment",
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastmcp==4.2.7",
+    "pydantic>=2.14,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/sidhaler/factorio-mcp"
+Source = "https://github.com/sidhaler/factorio-mcp"
+Issues = "https://github.com/sidhaler/factorio-mcp/issues"
+Changelog = "https://github.com/sidhaler/factorio-mcp/blob/main/CHANGELOG.md"
+
+[project.scripts]
+factorio-mcp = "factorio_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+    "pip-audit",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: needs a running Factorio test container"]
+
+[tool.mypy]
+strict = true

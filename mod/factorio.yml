@@ -1,0 +1,25 @@
+base: lua51
+globals:
+  game:
+    any: true
+  script:
+    any: true
+  storage:
+    any: true
+    write: true
+  defines:
+    any: true
+  helpers:
+    any: true
+  rcon:
+    any: true
+  commands:
+    any: true
+  prototypes:
+    any: true
+  log:
+    any: true
+  serpent:
+    any: true
+  settings:
+    any: true

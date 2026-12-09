@@ -1,0 +1,16 @@
+# LOCAL TEST ONLY. Third file layered on top of the production override: swaps the production host
+# paths for the local data dir and publishes Caddy on loopback:8443 only.
+# FMCP_DOMAIN (required by the production override) is set to a placeholder domain in README.md: Host
+# `localhost` (the local site) is always accepted by FastMCP's guard, so the production allowlist
+# is exercised unchanged.
+services:
+  bridge:
+    platform: linux/amd64
+    volumes:
+      - ${FMCP_LOCAL_DATA:?host dir, see README.md}/config:/factorio/config:ro
+      - ${FMCP_LOCAL_DATA}/mods:/factorio/mods:ro
+      - fmcp-data:/data
+  caddy:
+    platform: linux/amd64
+    ports: !override
+      - "127.0.0.1:8443:8443/tcp"

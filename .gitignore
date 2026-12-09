@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.zip
+/data/
+.env*
+*.sqlite3
+dist/
+deploy/test/factorio-data/
+!.env.example
+.superpowers/
+.DS_Store

@@ -1,0 +1,47 @@
+# LOCAL TEST ONLY: ../prod/Caddyfile with site `localhost` and a self-signed `tls internal`
+# certificate instead of ACME. Everything else is identical.
+{
+	# No admin API socket/port at all.
+	admin off
+	# Only TLS-ALPN-01 is used; port 80 stays closed, so no HTTP->HTTPS redirect.
+	auto_https disable_redirects
+	# Unprivileged listener: docker publishes 127.0.0.1:8443 -> container 8443.
+	https_port 8443
+	# Nothing listens for plain HTTP; should Caddy ever need an HTTP port it stays
+	# unprivileged and unpublished.
+	http_port 8080
+	servers {
+		protocols h1 h2
+		# No write timeout (stateless JSON replies are short, but a write timeout would cut slow ones).
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+localhost {
+	tls internal
+
+	request_body {
+		max_size 64KB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Exactly the one path the bridge serves (FastMCP answers /mcp/ with a redirect only).
+	@mcp path /mcp
+	handle @mcp {
+		reverse_proxy bridge:8000
+	}
+
+	handle {
+		respond 404
+	}
+}

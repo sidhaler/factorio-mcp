@@ -1,0 +1,15 @@
+# Local, disposable Factorio 2.1.25 server for integration tests only.
+# Driven by bridge/tests/integration/conftest.py, which sets FMCP_IT_DATA (host dir mounted as
+# /factorio, holding config/rconpw, mods/ and saves/) and the compose project name.
+services:
+  factorio:
+    image: factoriotools/factorio:stable-2.1.25
+    platform: linux/amd64
+    environment:
+      GENERATE_NEW_SAVE: "true"
+      SAVE_NAME: itest
+    volumes:
+      - ${FMCP_IT_DATA:?set by the test fixture}:/factorio
+    ports:
+      # RCON only, loopback only; the game UDP port is deliberately not published.
+      - "127.0.0.1:27115:27015/tcp"

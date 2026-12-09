@@ -1,0 +1,118 @@
+# Production override for the factorio-mcp stack.
+#
+# Copy it next to the existing docker-compose.yml of the Factorio project as
+# docker-compose.override.yml (compose merges it automatically), together with ./Caddyfile, and set
+# FMCP_DOMAIN in the project's .env file (see .env.example). It adds `bridge` (MCP server) and
+# `caddy` (TLS) to the project; the existing `factorio` service is untouched.
+#
+# Networks:
+#  - default (the project's existing network): bridge -> factorio RCON only. The bridge does not
+#    listen on this network (FMCP_LISTEN_HOST is its fmcp_internal address).
+#  - fmcp_internal: caddy <-> bridge only, with a fixed subnet and static addresses so that
+#    FMCP_TRUSTED_PROXY_CIDR is exactly Caddy (10.89.250.10/32); the bridge is 10.89.250.20.
+#    Not `internal: true` because Caddy needs outbound access for ACME (Let's Encrypt).
+#    Caddy is NOT on `default`, so a compromised proxy cannot reach the game server.
+#    IPv4 only: FMCP_DOMAIN must have an A record and NO AAAA record. If it ever gets an AAAA
+#    record, enable IPv6 on fmcp_internal first (see docs/deployment.md), otherwise docker-proxy
+#    maps every IPv6 client to one gateway address and they all share one rate-limit bucket.
+#    If 10.89.250.0/24 collides with something on the host, change the subnet, both
+#    ipv4_address values, FMCP_LISTEN_HOST, FMCP_TRUSTED_PROXY_CIDR and the bridge healthcheck.
+services:
+  bridge:
+    # Built locally and shipped with `docker save | docker load` (see docs/deployment.md).
+    image: factorio-mcp-bridge:0.1.0
+    pull_policy: never
+    restart: unless-stopped
+    user: "845:845"
+    environment:
+      FMCP_RCON_HOST: factorio
+      FMCP_RCON_PORT: "27015"
+      # The mods dir is derived as <config dir>/../mods, hence both mounts under /factorio.
+      FMCP_CONFIG_DIR: /factorio/config
+      FMCP_RCON_PASSWORD_FILE: /factorio/config/rconpw
+      FMCP_DATA_DIR: /data
+      # Listen on the fmcp_internal address only (not on `default`).
+      FMCP_LISTEN_HOST: 10.89.250.20
+      FMCP_LISTEN_PORT: "8000"
+      # Exactly Caddy: only it may set X-Forwarded-For.
+      FMCP_TRUSTED_PROXY_CIDR: 10.89.250.10/32
+      # Host header allowlist; anything else gets 421.
+      FMCP_ALLOWED_HOSTS: ${FMCP_DOMAIN:?set FMCP_DOMAIN in .env}
+    volumes:
+      - /opt/factorio/config:/factorio/config:ro
+      - /opt/factorio/mods:/factorio/mods:ro
+      - fmcp-data:/data
+    networks:
+      default: {}
+      fmcp_internal:
+        ipv4_address: 10.89.250.20
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 192m
+    pids_limit: 100
+    healthcheck:
+      # TCP connect only: cheap, no credentials, no tool call.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('10.89.250.20', 8000), 3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    # No `ports:`: reachable only through caddy.
+
+  caddy:
+    # deploy/caddy/Dockerfile: pinned caddy:2, uid 1000, listens on 8443.
+    # Built locally and shipped with `docker save | docker load` (see docs/deployment.md).
+    image: factorio-mcp-caddy:0.1.0
+    pull_policy: never
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      # Site address of the Caddyfile.
+      FMCP_DOMAIN: ${FMCP_DOMAIN:?set FMCP_DOMAIN in .env}
+    depends_on:
+      - bridge
+    ports:
+      # IPv4 only, so docker-proxy never rewrites IPv6 clients to one gateway address
+      # (which would put every client in the same rate-limit bucket).
+      - "0.0.0.0:443:8443/tcp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      fmcp_internal:
+        ipv4_address: 10.89.250.10
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  fmcp_internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.89.250.0/24
+
+volumes:
+  fmcp-data:
+  caddy-data:
+  caddy-config:

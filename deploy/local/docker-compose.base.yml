@@ -1,0 +1,12 @@
+# LOCAL TEST ONLY. Stand-in for the production base compose file (the existing
+# docker-compose.yml of your Factorio project): a disposable Factorio 2.1.25 server named `factorio`.
+# Used together with ../prod/docker-compose.override.yml and docker-compose.local.yml, see README.md.
+services:
+  factorio:
+    image: factoriotools/factorio:stable-2.1.25
+    platform: linux/amd64
+    environment:
+      GENERATE_NEW_SAVE: "true"
+      SAVE_NAME: localtest
+    volumes:
+      - ${FMCP_LOCAL_DATA:?host dir, see README.md}:/factorio

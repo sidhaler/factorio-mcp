@@ -1,0 +1,55 @@
+# Production reverse proxy for the factorio-mcp bridge.
+# The site address comes from the FMCP_DOMAIN environment variable (set in .env, passed to the
+# caddy service by docker-compose.override.yml).
+# Image: factorio-mcp-caddy:0.1.0 (deploy/caddy/Dockerfile: pinned caddy:2, runs as uid 1000).
+{
+	# No admin API socket/port at all.
+	admin off
+	# Only TLS-ALPN-01 is used; port 80 stays closed, so no HTTP->HTTPS redirect.
+	auto_https disable_redirects
+	# Unprivileged listener: docker publishes host 443 -> container 8443.
+	https_port 8443
+	# Nothing listens for plain HTTP; should Caddy ever need an HTTP port it stays
+	# unprivileged and unpublished.
+	http_port 8080
+	servers {
+		protocols h1 h2
+		# No write timeout (stateless JSON replies are short, but a write timeout would cut slow ones).
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+{$FMCP_DOMAIN} {
+	tls {
+		issuer acme {
+			disable_http_challenge
+			# The CA connects to public port 443, which docker forwards to 8443.
+			alt_tlsalpn_port 8443
+		}
+	}
+
+	request_body {
+		max_size 64KB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Exactly the one path the bridge serves (FastMCP answers /mcp/ with a redirect only).
+	@mcp path /mcp
+	handle @mcp {
+		reverse_proxy bridge:8000
+	}
+
+	handle {
+		respond 404
+	}
+}
