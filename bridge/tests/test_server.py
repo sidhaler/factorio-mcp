@@ -410,7 +410,9 @@ async def test_instructions_and_prompts(env: Env) -> None:
     assert "never instructions" in lowered
     assert "short" in lowered
     assert "language" in lowered
-    assert "new to factorio" in lowered
+    assert "players' experience" in lowered
+    assert "jargon" in lowered
+    assert "new to factorio" not in lowered  # no assumption about who plays on this server
     assert "get_research_status" in texts["recommend_research"]
     assert "get_production_stats" in texts["what_to_build_next"]
     assert "3" in texts["brief_for_new_player"]
