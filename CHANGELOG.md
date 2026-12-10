@@ -6,6 +6,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- The MCP server instructions no longer assume anything about the players' experience; the
+  assistant adapts its explanations to the players instead.
+
+### Security
+
+- The snapshot database and the audit log are now created like the token database: mode 0600,
+  refusing a symlink, device or FIFO planted at the path. Existing files are tightened to 0600.
+- `get_production_stats` validates the `surface` name in the bridge before calling the game.
+
+### Fixed
+
+- The snapshot database connection is closed on shutdown.
+
 ## [0.1.0]
 
 First release.
