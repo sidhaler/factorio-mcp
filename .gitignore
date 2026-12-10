@@ -7,5 +7,4 @@ __pycache__/
 dist/
 deploy/test/factorio-data/
 !.env.example
-.superpowers/
 .DS_Store
