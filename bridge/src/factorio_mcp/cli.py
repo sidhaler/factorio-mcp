@@ -220,6 +220,7 @@ def _cmd_serve(_args: argparse.Namespace) -> int:
         )
     finally:
         tokens.close()
+        snapshots.close()
     return 0
 
 

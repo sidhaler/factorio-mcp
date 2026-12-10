@@ -1189,3 +1189,12 @@ async def test_unknown_tool_gets_unknown_tool_code(env: Env) -> None:
     (line,) = audit_lines(env)
     assert line["tool"] == "unknown"
     assert line["error_code"] == "unknown_tool"
+
+
+def test_audit_log_refuses_symlinked_path(tmp_path: Path) -> None:
+    target = tmp_path / "elsewhere.log"
+    target.touch()
+    link = tmp_path / "audit.log"
+    link.symlink_to(target)
+    with pytest.raises(OSError):
+        AuditLog(link)

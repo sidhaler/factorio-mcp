@@ -220,3 +220,12 @@ async def test_chat_rejects_empty() -> None:
     with pytest.raises(ValueError):
         await game.chat("​")
     assert stub.calls == []
+
+
+async def test_production_rejects_bad_surface_before_rcon() -> None:
+    game, stub = game_with({})
+    with pytest.raises(ValueError, match="surface"):
+        await game.production(surface="")
+    with pytest.raises(ValueError, match="surface"):
+        await game.production(surface="x" * 201)
+    assert stub.calls == []

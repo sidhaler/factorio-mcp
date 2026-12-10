@@ -157,6 +157,7 @@ class Game:
         top: int = 25,
         names: list[str] | None = None,
     ) -> ProductionRates:
+        _check_surface(surface)
         if not 1 <= top <= MAX_TOP:
             raise ValueError(f"top must be between 1 and {MAX_TOP}")
         params: dict[str, Any] = {
@@ -167,10 +168,7 @@ class Game:
             "top": top,
         }
         if names is not None:
-            if len(names) > MAX_NAMES:
-                raise ValueError(f"names: too many items (max {MAX_NAMES})")
-            if any(not 1 <= len(n) <= MAX_NAME_LEN for n in names):
-                raise ValueError(f"names: each name must be 1..{MAX_NAME_LEN} characters")
+            _check_names(names)
             params["names"] = names
         return ProductionRates.model_validate(await self._mod.call("mcp_production", params))
 

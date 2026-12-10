@@ -22,11 +22,9 @@ import base64
 import hashlib
 import hmac
 import logging
-import os
 import re
 import secrets
 import sqlite3
-import stat
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -34,6 +32,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastmcp.server.auth import AccessToken, TokenVerificationError, TokenVerifier
+
+from factorio_mcp.private_files import ensure_private_file
 
 logger = logging.getLogger(__name__)
 
@@ -165,29 +165,11 @@ def _info(row: _Row) -> TokenInfo:
     )
 
 
-def _open_private(db_path: Path) -> None:
-    """Create ``db_path`` as a private regular file, or tighten an existing one.
-
-    ``O_NOFOLLOW`` refuses a symlink planted at the path; ``O_NOCTTY`` and the
-    regular-file check refuse devices and FIFOs.
-    """
-    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NOCTTY
-    fd = os.open(db_path, flags, 0o600)
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode):
-            raise OSError(f"{db_path.name} is not a regular file")
-        if stat.S_IMODE(st.st_mode) & 0o077:
-            os.fchmod(fd, 0o600)
-    finally:
-        os.close(fd)
-
-
 class TokenStore:
     def __init__(self, db_path: Path, clock: Clock | None = None) -> None:
         self._clock: Clock = clock or (lambda: datetime.now(UTC))
         db_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        _open_private(db_path)
+        ensure_private_file(db_path)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(db_path, timeout=5.0, check_same_thread=False)
         with self._lock:

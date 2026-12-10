@@ -6,7 +6,6 @@ import asyncio
 import hashlib
 import json
 import logging
-import os
 import re
 import time
 from collections import OrderedDict
@@ -19,6 +18,8 @@ from typing import Any
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_access_token
 from fastmcp.server.middleware import Middleware, MiddlewareContext
+
+from factorio_mcp.private_files import ensure_private_file
 
 MAX_BYTES = 5 * 1024 * 1024
 BACKUP_COUNT = 20  # 5 MB x 21 files max on the data volume
@@ -51,8 +52,8 @@ class AuditLog:
         self, path: Path, max_bytes: int = MAX_BYTES, backup_count: int = BACKUP_COUNT
     ) -> None:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # Create the file private before the handler opens it.
-        os.close(os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600))
+        # Private (0600, no symlinks) before the handler opens it.
+        ensure_private_file(path)
         self._handler = RotatingFileHandler(
             path, maxBytes=max_bytes, backupCount=backup_count, encoding="utf-8"
         )

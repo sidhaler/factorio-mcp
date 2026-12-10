@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import sqlite3
 import threading
 from datetime import UTC, datetime
@@ -12,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from factorio_mcp.game import Game
+from factorio_mcp.private_files import ensure_private_file
 
 TICKS_PER_MINUTE = 3600  # 60 ticks/s
 MAX_LABEL_LEN = 80
@@ -84,14 +84,18 @@ def _validate_label(label: str) -> str:
 class SnapshotStore:
     def __init__(self, db_path: Path) -> None:
         db_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # Create the file with 0600 before sqlite touches it.
-        os.close(os.open(db_path, os.O_CREAT | os.O_RDWR, 0o600))
+        # Private (0600, no symlinks) before sqlite touches it.
+        ensure_private_file(db_path)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute(_SCHEMA)
             self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
 
     def add(self, label: str, payload: SnapshotPayload, kind: Kind) -> int:
         label = _validate_label(label)

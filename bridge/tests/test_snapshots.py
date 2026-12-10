@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import stat
 from pathlib import Path
 from typing import Any, cast
@@ -180,3 +181,27 @@ def test_prune_is_per_kind(tmp_path: Path) -> None:
     assert [i for i in auto if i in kinds] == auto[-2:]
     with pytest.raises(ValueError):
         store.prune(keep=1, kind="other")  # type: ignore[arg-type]
+
+
+def test_symlinked_db_path_refused(tmp_path: Path) -> None:
+    target = tmp_path / "elsewhere.db"
+    target.touch()
+    link = tmp_path / "snapshots.sqlite3"
+    link.symlink_to(target)
+    with pytest.raises(OSError):
+        SnapshotStore(link)
+
+
+def test_existing_db_is_tightened_to_0600(tmp_path: Path) -> None:
+    db = tmp_path / "s.db"
+    db.touch()
+    db.chmod(0o644)
+    SnapshotStore(db).close()
+    assert stat.S_IMODE(db.stat().st_mode) == 0o600
+
+
+def test_close_releases_the_connection(tmp_path: Path) -> None:
+    store = SnapshotStore(tmp_path / "s.db")
+    store.close()
+    with pytest.raises(sqlite3.ProgrammingError):
+        store.get(1)
