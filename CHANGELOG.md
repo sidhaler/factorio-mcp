@@ -20,6 +20,11 @@ All notable changes to this project are documented in this file. The format is b
 ### Fixed
 
 - The snapshot database connection is closed on shutdown.
+- Clients on MCP protocol 2026-07-28 no longer lock each other out with
+  `too_many_concurrent_requests`. Each one kept a `subscriptions/listen` request open for its
+  whole session, holding one of the 8 per-address in-flight slots. The bridge now answers listen
+  with "method not found" at once; its tool list never changes, so there was nothing to listen
+  for.
 
 ## [0.1.0]
 

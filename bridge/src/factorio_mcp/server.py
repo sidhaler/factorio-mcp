@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any, Literal
 
+import fastmcp
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import require_scopes
@@ -216,6 +217,11 @@ def build_server(
                 except Exception as exc:
                     log.warning("shutdown hook failed: %s", type(exc).__name__)
 
+    # The tool list never changes, so 2026-07-28 `subscriptions/listen` streams would carry
+    # nothing, yet each stays open for the client's whole session and holds one of the HTTP
+    # guard's per-address in-flight slots. Off, listen is answered METHOD_NOT_FOUND at once.
+    # FastMCP reads this global setting when the server is created.
+    fastmcp.settings.enable_subscriptions_listen = False
     mcp = FastMCP(
         "factorio",
         instructions=INSTRUCTIONS,

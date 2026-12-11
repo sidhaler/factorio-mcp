@@ -977,6 +977,38 @@ async def test_http_is_stateless_without_session_header(
         assert get.status_code == 405
 
 
+async def test_subscriptions_listen_is_refused_not_held_open(env: Env) -> None:
+    # 2026-07-28 clients open a `subscriptions/listen` POST that would stay open for the whole
+    # client session. Each one held a per-address in-flight slot of the HTTP guard, so a few
+    # connected clients locked everyone behind that address out with 429s. The tool list never
+    # changes, so there is nothing to listen for: the request must end at once.
+    version = "2026-07-28"
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "subscriptions/listen",
+        "params": {
+            "notifications": {"toolsListChanged": True},
+            "_meta": {
+                "io.modelcontextprotocol/protocolVersion": version,
+                "io.modelcontextprotocol/clientCapabilities": {},
+            },
+        },
+    }
+    headers = {
+        **_MCP_HEADERS,
+        "Authorization": f"Bearer {env.read_token}",
+        "MCP-Protocol-Version": version,
+        "Mcp-Method": "subscriptions/listen",
+    }
+    async with raw_http(env) as http:
+        async with asyncio.timeout(5):
+            resp = await http.post("/mcp", json=body, headers=headers)
+    # The SDK maps METHOD_NOT_FOUND on the 2026-07-28 path to HTTP 404.
+    assert resp.status_code == 404
+    assert resp.json()["error"]["code"] == -32601
+
+
 async def test_stateless_tools_list_and_call_respect_scopes(env: Env) -> None:
     async with raw_http(env) as http:
         listed: dict[str, set[str]] = {}
