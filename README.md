@@ -79,16 +79,21 @@ Use `--scopes read` for clients that must not post to the chat.
 
 ## Installing the mod
 
-The mod `mcp-advisor` registers RCON-only commands. Factorio requires every player to have the
-**same mod version** as the server.
+The mod [`mcp-advisor`](https://mods.factorio.com/mod/mcp-advisor) registers RCON-only commands.
+Factorio requires every player to run the **same mod version, byte for byte**, as the server.
 
-- Download `mcp-advisor_<version>.zip` from the GitHub Releases page, or build it yourself with
-  `scripts/build_mod.sh` (output in `dist/`).
-- Put the zip into the server's `mods/` directory and enable it in `mod-list.json`.
-- Every player copies the **same zip** into their own Factorio `mods/` directory (Windows:
-  `%APPDATA%\Factorio\mods`, macOS: `~/Library/Application Support/factorio/mods`, Linux:
-  `~/.factorio/mods`). The game only downloads missing mods from the official mod portal, so a
-  mod that is not published there must be copied by hand.
+- **Server:** download `mcp-advisor_<version>.zip` from the
+  [mod portal](https://mods.factorio.com/mod/mcp-advisor) or the GitHub Releases page (both carry
+  the same file; compare the SHA-1 with the one shown on the portal), put it into the server's
+  `mods/` directory and enable it in `mod-list.json`.
+- **Players:** join the server and accept **Sync mods with server**; the game downloads the mod
+  from the portal. A freshly published release can take a while to appear in the portal's mod list
+  that the game uses; until then the dialog lists it under *Not on mod portal*. In that case copy
+  the zip by hand into the Factorio `mods/` directory (Windows: `%APPDATA%\Factorio\mods`, macOS:
+  `~/Library/Application Support/factorio/mods`, Linux: `~/.factorio/mods`) and **restart the
+  game**: Factorio reads the `mods/` directory only at startup.
+- `scripts/build_mod.sh` builds the zip reproducibly (sorted entries, fixed timestamps), so a
+  build of a released tag has the same SHA-1 as the published file.
 
 ## Development
 

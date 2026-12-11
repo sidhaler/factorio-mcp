@@ -82,7 +82,9 @@ scp dist/mcp-advisor_0.1.0.zip deploy/prod/docker-compose.override.yml deploy/pr
 ```
 
 On the HOST set `STAGE=<printed path>` in each new shell before steps 5 and 6. (You can instead
-download the mod zip from GitHub Releases.)
+download the published zip from the [mod portal](https://mods.factorio.com/mod/mcp-advisor) or
+GitHub Releases. Players' clients download mods only from the portal, so the server must run the
+exact portal file: compare its SHA-1 with the one the portal shows.)
 
 ## 4. Check that nobody is online (HOST)
 

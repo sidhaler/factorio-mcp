@@ -34,6 +34,8 @@ scripts/build_mod.sh                              # builds dist/mcp-advisor_<ver
 - Keep changes focused; do not reformat unrelated code. Comments explain *why*, not *what*.
 - Any change to files under `mod/mcp-advisor/` requires a version bump in `info.json` and
   `changelog.txt`: every player must run a byte-identical mod, so a released version never changes.
+  A released mod zip is published unchanged to the mod portal and GitHub Releases, and the server
+  runs that same file.
 - Do not push, publish releases or open pull requests unless asked.
 
 ## Security rules (non-negotiable)
